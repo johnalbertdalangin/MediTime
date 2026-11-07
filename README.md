@@ -1,5 +1,3 @@
-# MediTime
-
 # MediTime 
 
 **A Medication Reminder and Tracking Application for Humans and Pets**
