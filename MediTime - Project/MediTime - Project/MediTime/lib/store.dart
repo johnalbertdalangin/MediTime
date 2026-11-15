@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models.dart';
@@ -225,19 +226,41 @@ class MediStore extends ChangeNotifier {
   List<Medication> medicationFor(String profileId,{bool includeArchived=false})=>medications.where((m)=>m.profileId==profileId&&(includeArchived||!m.archived)).toList();
   List<DoseSlot> slotsFor(String profileId,DateTime date){
     final result=<DoseSlot>[];
+    final dayStart=DateTime(date.year,date.month,date.day);
+    final dayEnd=dayStart.add(const Duration(days:1));
     for(final m in medicationFor(profileId)){
       final start=DateTime.tryParse(m.startDate);final end=DateTime.tryParse(m.endDate);
-      if(start!=null&&DateTime(date.year,date.month,date.day).isBefore(DateTime(start.year,start.month,start.day)))continue;
-      if(end!=null&&DateTime(date.year,date.month,date.day).isAfter(DateTime(end.year,end.month,end.day)))continue;
+      if(start!=null&&dayStart.isBefore(DateTime(start.year,start.month,start.day)))continue;
+      if(end!=null&&dayStart.isAfter(DateTime(end.year,end.month,end.day)))continue;
       // "As needed" doses are entered manually rather than displayed as daily reminders.
       if (m.frequency == 'As needed') continue;
-      // Weekly schedules recur every seven days from the medication start date.
-      if (m.frequency == 'Weekly' && start != null) {
-        final startDay=DateTime(start.year,start.month,start.day);
-        final targetDay=DateTime(date.year,date.month,date.day);
-        if(targetDay.difference(startDay).inDays % 7 != 0) continue;
+      if (m.frequency == 'Weekly') {
+        final days=m.weekdays.isNotEmpty?m.weekdays:(start==null?[dayStart.weekday]:[start.weekday]);
+        if(!days.contains(dayStart.weekday))continue;
+        result.add(DoseSlot(m,m.firstTime,date));
+        continue;
       }
-      for(final time in m.times){result.add(DoseSlot(m,time,date));}
+      if(m.frequency=='Several times daily'){
+        final baseDate=start??DateTime(2000,1,1);
+        final time=parseTime(m.firstTime);
+        final anchor=DateTime(baseDate.year,baseDate.month,baseDate.day,time.hour,time.minute);
+        final count=m.dosesPerDay.clamp(1,12).toInt();
+        const cycleMinutes=24*60;
+        final elapsed=dayStart.difference(anchor).inMinutes;
+        final currentCycle=elapsed<=0?0:elapsed~/cycleMinutes;
+        final firstCycle=(currentCycle-1).clamp(0,1<<30).toInt();
+        for(var cycle=firstCycle;cycle<=currentCycle+1;cycle++){
+          final cycleStart=anchor.add(Duration(minutes:cycle*cycleMinutes));
+          for(var doseIndex=0;doseIndex<count;doseIndex++){
+            final doseTime=cycleStart.add(Duration(hours:doseIndex*m.intervalHours.clamp(1,12).toInt()));
+            if(!doseTime.isBefore(dayStart)&&doseTime.isBefore(dayEnd)){
+              result.add(DoseSlot(m,storeTime(TimeOfDay(hour:doseTime.hour,minute:doseTime.minute)),date));
+            }
+          }
+        }
+      }else{
+        for(final time in m.times){result.add(DoseSlot(m,time,date));}
+      }
     }
     result.sort((a,b)=>a.time.compareTo(b.time));return result;
   }

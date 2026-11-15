@@ -34,7 +34,7 @@ class CareProfile {
 }
 
 class Medication {
-  Medication({required this.id,required this.profileId,required this.name,required this.dosage,required this.times,this.instructions='',this.reason='',this.notes='',this.frequency='Daily',this.startDate='',this.endDate='',this.archived=false});
+  Medication({required this.id,required this.profileId,required this.name,required this.dosage,required this.times,this.instructions='',this.reason='',this.notes='',this.frequency='Daily',this.startDate='',this.endDate='',this.intervalHours=12,this.dosesPerDay=3,this.weekdays=const [],this.archived=false});
   final String id;
   String profileId;
   String name;
@@ -46,10 +46,38 @@ class Medication {
   String frequency;
   String startDate;
   String endDate;
+  int intervalHours;
+  int dosesPerDay;
+  List<int> weekdays;
   bool archived;
   String get firstTime => times.isEmpty?'08:00':times.first;
-  Map<String,dynamic> toJson()=>{'id':id,'profileId':profileId,'name':name,'dosage':dosage,'times':times,'instructions':instructions,'reason':reason,'notes':notes,'frequency':frequency,'startDate':startDate,'endDate':endDate,'archived':archived};
-  factory Medication.fromJson(Map<String,dynamic> j)=>Medication(id:'${j['id']}',profileId:'${j['profileId']}',name:'${j['name']??''}',dosage:'${j['dosage']??''}',times:(j['times'] as List? ?? ['08:00']).map((e)=>e.toString()).toList(),instructions:'${j['instructions']??''}',reason:'${j['reason']??''}',notes:'${j['notes']??''}',frequency:'${j['frequency']??'Daily'}',startDate:'${j['startDate']??''}',endDate:'${j['endDate']??''}',archived:j['archived']==true);
+  String get scheduleDescription {
+    if(frequency=='As needed')return 'Log when administered';
+    if(frequency=='Several times daily')return '$dosesPerDay doses daily · starting ${displayTime(firstTime)} · every $intervalHours hour${intervalHours==1?'':'s'}';
+    if(frequency=='Weekly'){
+      final days=weekdays.isEmpty?'':weekdays.map(weekdayShort).join(', ');
+      return 'Weekly${days.isEmpty?'':' · $days'} · ${displayTime(firstTime)}';
+    }
+    return 'Daily · ${displayTime(firstTime)}';
+  }
+  Map<String,dynamic> toJson()=>{'id':id,'profileId':profileId,'name':name,'dosage':dosage,'times':times,'instructions':instructions,'reason':reason,'notes':notes,'frequency':frequency,'startDate':startDate,'endDate':endDate,'intervalHours':intervalHours,'dosesPerDay':dosesPerDay,'weekdays':weekdays,'archived':archived};
+  factory Medication.fromJson(Map<String,dynamic> j) {
+    final frequency='${j['frequency']??'Daily'}';
+    final startDate='${j['startDate']??''}';
+    final oldTimes=(j['times'] as List? ?? ['08:00']).map((e)=>e.toString()).toList();
+    final oldStart=DateTime.tryParse(startDate);
+    final oldInterval=((j['intervalHours'] as num?)?.toInt()??12).clamp(1,12).toInt();
+    final dosesPerDay=(j['dosesPerDay'] as num?)?.toInt() ?? (frequency=='Twice daily'?2:frequency=='Several times daily'?24~/oldInterval:3);
+    final savedDays=(j['weekdays'] as List?)?.map((e)=>int.tryParse('$e')??0).where((d)=>d>=1&&d<=7).toList();
+    return Medication(
+      id:'${j['id']}',profileId:'${j['profileId']}',name:'${j['name']??''}',dosage:'${j['dosage']??''}',times:oldTimes,
+      instructions:'${j['instructions']??''}',reason:'${j['reason']??''}',notes:'${j['notes']??''}',
+      frequency:frequency=='Twice daily'?'Several times daily':frequency,startDate:startDate,endDate:'${j['endDate']??''}',
+      intervalHours:oldInterval,dosesPerDay:dosesPerDay.clamp(1,12).toInt(),
+      weekdays:savedDays ?? (frequency=='Weekly'&&oldStart!=null?[oldStart.weekday]:const []),
+      archived:j['archived']==true,
+    );
+  }
 }
 
 enum DoseStatus { taken, missed, skipped }
