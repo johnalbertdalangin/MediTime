@@ -130,7 +130,7 @@ class _CareCircleState extends State<CareCirclePanel> {
             ),
             const SizedBox(height:16),
           ],
-          if(selected==1||pets.isNotEmpty)...[
+          if(selected==1)...[
             const SectionHeader('Pets'),const SizedBox(height:15),
             for(final p in pets)Padding(
               padding:const EdgeInsets.only(bottom:13),
