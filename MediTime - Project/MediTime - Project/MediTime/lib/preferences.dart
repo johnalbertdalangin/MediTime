@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'reminder_notifications.dart';
 import 'components.dart';
 import 'scope.dart';
 import 'theme.dart';
@@ -49,7 +50,18 @@ class ReminderSettingsPage extends StatelessWidget {
         title: 'All medication reminders',
         subtitle: 'Manage reminders for every routine',
         value: s.allMedicationReminders,
-        onChange: (v) => s.updateReminders(all: v),
+        onChange: (v) async {
+          if (v) {
+            final allowed = await ReminderNotifications.requestPermissions(force: true);
+            if (!context.mounted) return;
+            if (!allowed) {
+              message(context, 'Allow notifications and exact alarms to receive medication alerts.');
+              return;
+            }
+          }
+          s.updateReminders(all: v);
+          await ReminderNotifications.sync(s, force: true);
+        },
       ),
       const SizedBox(height: 14),
       _SettingToggle(

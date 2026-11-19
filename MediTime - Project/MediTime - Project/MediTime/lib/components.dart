@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'models.dart';
 import 'profile_photo.dart';
@@ -132,21 +133,52 @@ class StatusPill extends StatelessWidget {const StatusPill({super.key,required t
   @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.symmetric(vertical:6,horizontal:10),decoration:BoxDecoration(color:taken?MT.mint:MT.peach,borderRadius:BorderRadius.circular(20)),child:Row(mainAxisSize:MainAxisSize.min,children:[if(taken)...[const Icon(Icons.check,size:14,color:MT.forest),const SizedBox(width:4)],Text(text,style:TextStyle(fontSize:11,color:taken?MT.forest:const Color(0xFF70452D),fontWeight:FontWeight.w600))]));
 }
 
-class MedicationTile extends StatelessWidget {
-  const MedicationTile({super.key,required this.medication,required this.time,this.record,this.onTap,this.onRecord,this.compact=false});
+class MedicationTile extends StatefulWidget {
+  const MedicationTile({super.key,required this.medication,required this.time,this.date,this.now,this.record,this.onTap,this.onRecord,this.compact=false});
   final Medication medication;
   final String time;
+  final DateTime? date;
+  final DateTime? now;
   final DoseRecord? record;
   final VoidCallback? onTap,onRecord;
   final bool compact;
 
+  @override State<MedicationTile> createState()=>_MedicationTileState();
+}
+
+class _MedicationTileState extends State<MedicationTile> {
+  Timer? _refreshTimer;
+
+  @override void initState(){super.initState();_startRefreshTimer();}
+  @override void didUpdateWidget(covariant MedicationTile oldWidget){super.didUpdateWidget(oldWidget);if(oldWidget.date!=widget.date||oldWidget.time!=widget.time||oldWidget.now!=widget.now){_startRefreshTimer();}}
+  void _startRefreshTimer(){
+    _refreshTimer?.cancel();
+    if(widget.date==null||widget.now!=null)return;
+    _refreshTimer=Timer.periodic(const Duration(seconds:30),(_)=>mounted?setState((){}):null);
+  }
+  @override void dispose(){_refreshTimer?.cancel();super.dispose();}
+
   @override Widget build(BuildContext context) {
+    final medication=widget.medication;
+    final time=widget.time;
+    final record=widget.record;
+    final date=widget.date;
     final isTaken=record?.status==DoseStatus.taken;
     final status=record?.status;
-    final statusText=status==DoseStatus.taken?'Taken':status==DoseStatus.missed?'Missed':status==DoseStatus.skipped?'Skipped':'Upcoming';
+    final doseState = date == null ? null : scheduledDoseState(
+      scheduledAt: scheduledDateTime(date, time),
+      now: widget.now ?? DateTime.now(),
+    );
+    final statusText=status==DoseStatus.taken?'Taken':status==DoseStatus.missed?'Missed':status==DoseStatus.skipped?'Skipped':switch(doseState){
+      ScheduledDoseState.upcoming=>'Upcoming',
+      ScheduledDoseState.due=>'Due',
+      ScheduledDoseState.overdue=>'Overdue',
+      ScheduledDoseState.missed=>'Missed',
+      null=>'Upcoming',
+    };
     return SageCard(
-      onTap:onTap,
-      padding:EdgeInsets.symmetric(horizontal:14,vertical:compact?12:15),
+      onTap:widget.onTap,
+      padding:EdgeInsets.symmetric(horizontal:14,vertical:widget.compact?12:15),
       child:Row(children:[
         const Icon(Icons.medication_outlined,color:MT.forest,size:28),
         const SizedBox(width:13),
@@ -159,11 +191,11 @@ class MedicationTile extends StatelessWidget {
         ])),
         const SizedBox(width:5),
         Column(mainAxisSize:MainAxisSize.min,children:[
-          StatusPill(text:statusText,taken:isTaken),
-          if(onRecord!=null&&!isTaken)...[
+          StatusPill(text:statusText,taken:isTaken,missed:status==DoseStatus.missed||doseState==ScheduledDoseState.missed),
+          if(widget.onRecord!=null&&!isTaken)...[
             const SizedBox(height:9),
             SizedBox(height:30,child:ElevatedButton(
-              onPressed:onRecord,
+              onPressed:widget.onRecord,
               style:ElevatedButton.styleFrom(
                 minimumSize: const Size(0,30),
                 padding:const EdgeInsets.symmetric(horizontal:12),

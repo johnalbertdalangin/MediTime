@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'reminder_notifications.dart';
 import 'models.dart';
 import 'store.dart';
 import 'scope.dart';
@@ -46,7 +47,7 @@ class _TodayState extends State<TodayPanel> {DateTime date=DateTime.now();
     SageCard(color:MT.forest,shadow:true,padding:const EdgeInsets.fromLTRB(20,14,20,18),child:Column(children:[Row(children:[Text('$done / ${slots.length}',style:const TextStyle(color:MT.white,fontSize:39,fontWeight:FontWeight.w800)),const SizedBox(width:20),Container(width:1,height:34,color:MT.mint),const SizedBox(width:20),const Expanded(child:Text('doses taken today',style:TextStyle(color:MT.white,fontSize:13)))]),const SizedBox(height:14),ClipRRect(borderRadius:BorderRadius.circular(40),child:LinearProgressIndicator(value:slots.isEmpty?0:done/slots.length,minHeight:9,color:MT.orange,backgroundColor:const Color(0xFF789F88)))])),
     const SizedBox(height:18),_WeekStrip(selected:date,onSelected:(value)=>setState(()=>date=value)),
     const SizedBox(height:17),SectionHeader('Your schedule',action:'View all',onAction:()=>openScreen(context,DailySchedulePage(initialDate:date))),const SizedBox(height:12),if(slots.isEmpty)const SageCard(child:Text('No medications scheduled for this day.')),
-    ...slots.take(2).map((o)=>Padding(padding:const EdgeInsets.only(bottom:12),child:MedicationTile(medication:o.medication,time:o.time,record:s.statusOf(o.medication.id,o.time,date),onTap:()=>openScreen(context,MedicationDetailPage(medicationId:o.medication.id)),onRecord:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:date))))),
+    ...slots.take(2).map((o)=>Padding(padding:const EdgeInsets.only(bottom:12),child:MedicationTile(medication:o.medication,time:o.time,date:date,record:s.statusOf(o.medication.id,o.time,date),onTap:()=>openScreen(context,MedicationDetailPage(medicationId:o.medication.id)),onRecord:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:date))))),
     if(slots.length>2)Text('${slots.length-2} more reminder${slots.length-2==1?'':'s'} at ${displayTime(slots[2].time)}',style:const TextStyle(color:MT.muted,fontSize:12)),
   ])))]);}
 }
@@ -75,7 +76,7 @@ class _DailySchedulePageState extends State<DailySchedulePage> {
       if(slots.isEmpty)const SageCard(child:Text('No scheduled doses today. Weekly medicines only appear on their scheduled day. As-needed medicines are recorded from their details.')),
       for(final dose in slots)Padding(padding:const EdgeInsets.only(bottom:12),
         child:MedicationTile(
-          medication:dose.medication,time:dose.time,
+          medication:dose.medication,time:dose.time,date:selectedDate,
           record:s.statusOf(dose.medication.id,dose.time,selectedDate),
           onTap:()=>openScreen(context,MedicationDetailPage(medicationId:dose.medication.id)),
           onRecord:()=>openScreen(context,DoseLogPage(medicationId:dose.medication.id,time:dose.time,date:selectedDate)),
@@ -195,12 +196,13 @@ class _Metric extends StatelessWidget {const _Metric(this.value,this.label);fina
 
 class RemindersPanel extends StatelessWidget {const RemindersPanel({super.key,required this.onNavigate});final ValueChanged<int> onNavigate;
   @override Widget build(BuildContext context){final s=StoreScope.of(context);return Column(children:[const PageHeader(logo:true),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(24,4,24,24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const PageTitle('A gentle nudge.\nRight on time.'),const SizedBox(height:25),SageCard(child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Medication reminders',style:TextStyle(color:MT.forest,fontWeight:FontWeight.w700)),SizedBox(height:4),Text('Your daily care schedule',style:TextStyle(color:MT.muted,fontSize:12))])),Switch.adaptive(value:s.allMedicationReminders,activeTrackColor:MT.forest,onChanged:(v)=>s.updateReminders(all:v))])),const SizedBox(height:18),
-    SectionHeader('Today · ${s.selectedProfile.name}'),const SizedBox(height:10),...s.slotsFor(s.currentProfileId,DateTime.now()).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:MedicationTile(medication:o.medication,time:o.time,record:s.statusOf(o.medication.id,o.time,DateTime.now()),compact:true,onTap:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:DateTime.now()))))),
+    const PageTitle('A gentle nudge.\nRight on time.'),const SizedBox(height:25),SageCard(child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Medication reminders',style:TextStyle(color:MT.forest,fontWeight:FontWeight.w700)),SizedBox(height:4),Text('Your daily care schedule',style:TextStyle(color:MT.muted,fontSize:12))])),Switch.adaptive(value:s.allMedicationReminders,activeTrackColor:MT.forest,onChanged:(v)async{if(v){final allowed=await ReminderNotifications.requestPermissions(force: true);if(!context.mounted)return;if(!allowed){message(context,'Allow notifications and exact alarms to receive medication alerts.');return;}}s.updateReminders(all:v);await ReminderNotifications.sync(s,force:true);})])),
+    const SizedBox(height:18),
+    SectionHeader('Today · ${s.selectedProfile.name}'),const SizedBox(height:10),...s.slotsFor(s.currentProfileId,DateTime.now()).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:MedicationTile(medication:o.medication,time:o.time,date:DateTime.now(),record:s.statusOf(o.medication.id,o.time,DateTime.now()),compact:true,onTap:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:DateTime.now()))))),
     if(!s.allMedicationReminders)const Padding(padding:EdgeInsets.symmetric(vertical:14),child:SageCard(child:Text('Reminders are turned off. Scheduled doses will still appear here for your records.'))),
     for(final pet in s.profiles.where((p)=>p.kind==ProfileKind.pet && p.id!=s.currentProfileId))...[
       const SizedBox(height:12),SectionHeader('${pet.name} · Pet'),const SizedBox(height:10),
-      ...s.slotsFor(pet.id,DateTime.now()).take(2).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:MedicationTile(medication:o.medication,time:o.time,record:s.statusOf(o.medication.id,o.time,DateTime.now()),compact:true,onTap:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:DateTime.now()))))),
+      ...s.slotsFor(pet.id,DateTime.now()).take(2).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:MedicationTile(medication:o.medication,time:o.time,date:DateTime.now(),record:s.statusOf(o.medication.id,o.time,DateTime.now()),compact:true,onTap:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:DateTime.now()))))),
     ],
     const SizedBox(height:18),GreenButton('Reminder settings',light:true,icon:Icons.settings_outlined,onPressed:()=>openScreen(context,const ReminderSettingsPage())),const SizedBox(height:12),GreenButton('Preferences',light:true,icon:Icons.tune_rounded,onPressed:()=>openScreen(context,const SettingsPage())),
   ])))]);}
