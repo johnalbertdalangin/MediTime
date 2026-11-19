@@ -281,6 +281,14 @@ class MediStore extends ChangeNotifier {
   void selectProfile(String id){if(profile(id)==null)return;currentProfileId=id;_save();}
   void addProfile(CareProfile profile){profiles.add(profile);currentProfileId=profile.id;_save();}
   void updateProfile(CareProfile p){_save();}
+  void deleteProfile(String id){
+    profiles.removeWhere((p)=>p.id==id);
+    final removedMedicationIds=medications.where((m)=>m.profileId==id).map((m)=>m.id).toSet();
+    medications.removeWhere((m)=>m.profileId==id);
+    doses.removeWhere((d)=>d.profileId==id || removedMedicationIds.contains(d.medicationId));
+    if(currentProfileId==id) currentProfileId=profiles.isEmpty?'':profiles.first.id;
+    _save();
+  }
   void saveMedication(Medication m){final idx=medications.indexWhere((e)=>e.id==m.id);if(idx<0){medications.add(m);}else{medications[idx]=m;}_save();}
   void deleteMedication(String id){medications.removeWhere((m)=>m.id==id);doses.removeWhere((d)=>d.medicationId==id);_save();}
   void updateReminders({bool? all,bool? names,bool? medicationNames,bool? sound}){if(all!=null)allMedicationReminders=all;if(names!=null)showProfileNames=names;if(medicationNames!=null)showMedicationNames=medicationNames;if(sound!=null)playSound=sound;_save();}

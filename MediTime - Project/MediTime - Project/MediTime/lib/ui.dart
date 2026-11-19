@@ -93,10 +93,14 @@ class CareCirclePanel extends StatefulWidget {
 }
 class _CareCircleState extends State<CareCirclePanel> {
   int selected=0;
+  final searchController=TextEditingController();
+  String searchQuery='';
+  @override void dispose(){searchController.dispose();super.dispose();}
   @override Widget build(BuildContext context) {
     final s=StoreScope.of(context);
-    final people=s.profiles.where((p)=>p.kind==ProfileKind.person).toList();
-    final pets=s.profiles.where((p)=>p.kind==ProfileKind.pet).toList();
+    final query=searchQuery.trim().toLowerCase();
+    final people=s.profiles.where((p)=>p.kind==ProfileKind.person && (query.isEmpty || '${p.name} ${p.relationship}'.toLowerCase().contains(query))).toList();
+    final pets=s.profiles.where((p)=>p.kind==ProfileKind.pet && (query.isEmpty || '${p.name} ${p.species} ${p.breed}'.toLowerCase().contains(query))).toList();
     return Column(children:[
       const PageHeader(logo:true,back:false),
       Expanded(child:SingleChildScrollView(
@@ -121,7 +125,20 @@ class _CareCircleState extends State<CareCirclePanel> {
               )),
             ]),
           ),
-          const SizedBox(height:27),
+          const SizedBox(height:18),
+          TextField(
+            controller:searchController,
+            onChanged:(value)=>setState(()=>searchQuery=value),
+            decoration:InputDecoration(
+              hintText:'Search profiles',
+              prefixIcon:const Icon(Icons.search,color:MT.muted),
+              suffixIcon:searchQuery.isEmpty?null:IconButton(icon:const Icon(Icons.close),onPressed:(){searchController.clear();setState(()=>searchQuery='');}),
+              filled:true,fillColor:const Color(0xFFFFFEFB),
+              border:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:MT.border)),
+              enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(13),borderSide:const BorderSide(color:MT.border)),
+            ),
+          ),
+          const SizedBox(height:22),
           if(selected==0)...[
             const SectionHeader('People'),const SizedBox(height:15),
             for(final p in people)Padding(
@@ -179,7 +196,7 @@ class _Metric extends StatelessWidget {const _Metric(this.value,this.label);fina
 class RemindersPanel extends StatelessWidget {const RemindersPanel({super.key,required this.onNavigate});final ValueChanged<int> onNavigate;
   @override Widget build(BuildContext context){final s=StoreScope.of(context);return Column(children:[const PageHeader(logo:true),Expanded(child:SingleChildScrollView(padding:const EdgeInsets.fromLTRB(24,4,24,24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     const PageTitle('A gentle nudge.\nRight on time.'),const SizedBox(height:25),SageCard(child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Medication reminders',style:TextStyle(color:MT.forest,fontWeight:FontWeight.w700)),SizedBox(height:4),Text('Your daily care schedule',style:TextStyle(color:MT.muted,fontSize:12))])),Switch.adaptive(value:s.allMedicationReminders,activeTrackColor:MT.forest,onChanged:(v)=>s.updateReminders(all:v))])),const SizedBox(height:18),
-    SectionHeader('Today · ${s.selectedProfile.name}',action:'Settings',onAction:()=>openScreen(context,const ReminderSettingsPage())),const SizedBox(height:10),...s.slotsFor(s.currentProfileId,DateTime.now()).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:MedicationTile(medication:o.medication,time:o.time,record:s.statusOf(o.medication.id,o.time,DateTime.now()),compact:true,onTap:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:DateTime.now()))))),
+    SectionHeader('Today · ${s.selectedProfile.name}'),const SizedBox(height:10),...s.slotsFor(s.currentProfileId,DateTime.now()).map((o)=>Padding(padding:const EdgeInsets.only(bottom:10),child:MedicationTile(medication:o.medication,time:o.time,record:s.statusOf(o.medication.id,o.time,DateTime.now()),compact:true,onTap:()=>openScreen(context,DoseLogPage(medicationId:o.medication.id,time:o.time,date:DateTime.now()))))),
     if(!s.allMedicationReminders)const Padding(padding:EdgeInsets.symmetric(vertical:14),child:SageCard(child:Text('Reminders are turned off. Scheduled doses will still appear here for your records.'))),
     for(final pet in s.profiles.where((p)=>p.kind==ProfileKind.pet && p.id!=s.currentProfileId))...[
       const SizedBox(height:12),SectionHeader('${pet.name} · Pet'),const SizedBox(height:10),

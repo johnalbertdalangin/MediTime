@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'models.dart';
 import 'profile_photo.dart';
 import 'store.dart';
@@ -39,7 +40,7 @@ class PageHeader extends StatelessWidget {
 class PageFrame extends StatelessWidget {
   const PageFrame({super.key,required this.children,this.logo=false,this.back=true,this.bottom,this.scroll=true,this.onBell,this.bell=false,this.padding=const EdgeInsets.fromLTRB(24,10,24,24)});
   final List<Widget> children;final bool logo,back,scroll,bell;final Widget? bottom;final VoidCallback? onBell;final EdgeInsets padding;
-  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:MT.bg,body:SafeArea(child:Column(children:[PageHeader(logo:logo,back:back,bell:bell,onBell:onBell),Expanded(child:scroll?SingleChildScrollView(physics:const BouncingScrollPhysics(),padding:padding,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children)):Padding(padding:padding,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children))),if(bottom!=null && MediaQuery.viewInsetsOf(context).bottom==0)bottom!])),);
+  @override Widget build(BuildContext context)=>Scaffold(backgroundColor:MT.bg,body:SafeArea(child:Column(children:[PageHeader(logo:logo,back:back,bell:bell,onBell:onBell),Expanded(child:scroll?SingleChildScrollView(physics:const ClampingScrollPhysics(),padding:padding,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children)):Padding(padding:padding,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:children))),if(bottom!=null && MediaQuery.viewInsetsOf(context).bottom==0)bottom!])),);
 }
 
 class PageTitle extends StatelessWidget {const PageTitle(this.text,{super.key,this.subtitle,this.compact=false});final String text;final String? subtitle;final bool compact;
@@ -73,8 +74,58 @@ class ProfileTile extends StatelessWidget {const ProfileTile({super.key,required
   @override Widget build(BuildContext context)=>SageCard(onTap:onTap,child:Row(children:[AvatarBadge(profile:profile,size:43),const SizedBox(width:13),Container(width:1,height:43,color:MT.border),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(profile.name,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w700,color:MT.dark)),const SizedBox(height:3),Text(subtitle??profile.subtitle,style:const TextStyle(fontSize:12.5,color:MT.dark))])),const Icon(Icons.chevron_right,color:MT.forest,size:22)]));
 }
 
-class ProfileSelector extends StatelessWidget {const ProfileSelector({super.key,this.profileId,this.onSelected});final String? profileId;final ValueChanged<String>? onSelected;
-  @override Widget build(BuildContext context){final s=StoreScope.of(context);final selected=s.profile(profileId??s.currentProfileId)??s.selectedProfile;return SageCard(color:MT.bg,outlined:true,shadow:true,padding:const EdgeInsets.all(10),onTap:()=>showModalBottomSheet<void>(context:context,backgroundColor:MT.bg,showDragHandle:true,builder:(ctx)=>SafeArea(child:Padding(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[const SectionHeader('Choose a profile'),const SizedBox(height:14),for(final p in s.profiles)...[ListTile(leading:AvatarBadge(profile:p),title:Text(p.name),subtitle:Text(p.kind==ProfileKind.pet?'Pet':'Person'),onTap:(){Navigator.pop(ctx);if(onSelected!=null){onSelected!(p.id);}else{s.selectProfile(p.id);}}),const Divider(color:MT.border)]])))),child:Row(children:[AvatarBadge(profile:selected,size:35),const SizedBox(width:10),Expanded(child:Text(selected.name,style:const TextStyle(color:MT.dark,fontSize:14,fontWeight:FontWeight.w700))),const Icon(Icons.keyboard_arrow_down_rounded,color:MT.forest)]));}
+class ProfileSelector extends StatelessWidget {
+  const ProfileSelector({super.key,this.profileId,this.onSelected});
+  final String? profileId;
+  final ValueChanged<String>? onSelected;
+  @override
+  Widget build(BuildContext context) {
+    final s=StoreScope.of(context);
+    final selected=s.profile(profileId??s.currentProfileId)??s.selectedProfile;
+    return SageCard(
+      color:MT.bg,outlined:true,shadow:true,padding:const EdgeInsets.all(10),
+      onTap:()=>showModalBottomSheet<void>(
+        context:context,backgroundColor:MT.bg,showDragHandle:true,
+        builder:(ctx)=>SafeArea(
+          child:Padding(
+            padding:const EdgeInsets.all(20),
+            child:Column(mainAxisSize:MainAxisSize.min,children:[
+              const SectionHeader('Choose a profile'),
+              const SizedBox(height:14),
+              ConstrainedBox(
+                constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(ctx).height*.65),
+                child:ListView.builder(
+                  shrinkWrap:true,
+                  itemCount:s.profiles.length,
+                  itemBuilder:(context,index){
+                    final p=s.profiles[index];
+                    return Column(mainAxisSize:MainAxisSize.min,children:[
+                      ListTile(
+                        leading:AvatarBadge(profile:p),
+                        title:Text(p.name),
+                        subtitle:Text(p.kind==ProfileKind.pet?'Pet':'Person'),
+                        onTap:(){
+                          Navigator.pop(ctx);
+                          if(onSelected!=null){onSelected!(p.id);}else{s.selectProfile(p.id);}
+                        },
+                      ),
+                      const Divider(color:MT.border),
+                    ]);
+                  },
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      child:Row(children:[
+        AvatarBadge(profile:selected,size:35),
+        const SizedBox(width:10),
+        Expanded(child:Text(selected.name,style:const TextStyle(color:MT.dark,fontSize:14,fontWeight:FontWeight.w700))),
+        const Icon(Icons.keyboard_arrow_down_rounded,color:MT.forest),
+      ]),
+    );
+  }
 }
 
 class StatusPill extends StatelessWidget {const StatusPill({super.key,required this.text,this.taken=false,this.missed=false});final String text;final bool taken,missed;
@@ -130,4 +181,19 @@ class MedicationTile extends StatelessWidget {
 }
 
 class FormCaption extends StatelessWidget {const FormCaption(this.text,{super.key});final String text;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.only(bottom:7),child:Text(text,style:const TextStyle(color:MT.forest,fontSize:12.5,fontWeight:FontWeight.w700)));}
-class InputField extends StatelessWidget {const InputField({super.key,required this.label,required this.controller,this.hint='',this.lines=1,this.required=false});final String label,hint;final TextEditingController controller;final int lines;final bool required;@override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[FormCaption(label),TextFormField(controller:controller,maxLines:lines,validator:required?(v)=>(v==null||v.trim().isEmpty)?'Required':null:null,decoration:InputDecoration(hintText:hint))]);}
+class InputField extends StatelessWidget {
+  const InputField({super.key,required this.label,required this.controller,this.hint='',this.lines=1,this.required=false,this.numericOnly=false,this.maxNumericValue});
+  final String label,hint;
+  final TextEditingController controller;
+  final int lines;
+  final bool required,numericOnly;
+  final int? maxNumericValue;
+  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    FormCaption(label),
+    TextFormField(controller:controller,maxLines:lines,
+      keyboardType:numericOnly?TextInputType.number:null,
+      inputFormatters:numericOnly?[FilteringTextInputFormatter.digitsOnly]:null,
+      validator:(value){final text=value?.trim()??'';if(required&&text.isEmpty)return 'Required';if(numericOnly&&text.isNotEmpty){final number=int.tryParse(text);if(number==null)return 'Enter a valid number.';if(maxNumericValue!=null&&number>maxNumericValue!)return 'Age cannot exceed $maxNumericValue.';}return null;},
+      decoration:InputDecoration(hintText:hint)),
+  ]);
+}
