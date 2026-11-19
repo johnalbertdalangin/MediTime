@@ -81,6 +81,21 @@ class Medication {
 }
 
 enum DoseStatus { taken, missed, skipped }
+enum ScheduledDoseState { upcoming, due, overdue, missed }
+
+ScheduledDoseState scheduledDoseState({required DateTime scheduledAt, required DateTime now}) {
+  final elapsed = now.difference(scheduledAt);
+  if (elapsed.isNegative) return ScheduledDoseState.upcoming;
+  if (elapsed < const Duration(minutes: 15)) return ScheduledDoseState.due;
+  if (elapsed < const Duration(minutes: 60)) return ScheduledDoseState.overdue;
+  return ScheduledDoseState.missed;
+}
+
+DateTime scheduledDateTime(DateTime date, String time) {
+  final parsed = parseTime(time);
+  return DateTime(date.year, date.month, date.day, parsed.hour, parsed.minute);
+}
+
 class DoseRecord {
   DoseRecord({required this.medicationId,required this.profileId,required this.date,required this.time,required this.status});
   final String medicationId;
