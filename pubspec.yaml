@@ -1,0 +1,31 @@
+name: meditime
+version: 2.3.12+25
+description: Full feature Personal edition of MediTime v2.3.11 with reliable Taken and Skip actions, without sample account.
+publish_to: none
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  image_picker: 1.1.2
+  crypto: ^3.0.6
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  flutter_local_notifications: ^23.0.3
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/meditime_icon.png
+    - assets/meditime_header.png

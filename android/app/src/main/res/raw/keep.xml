@@ -1,0 +1,1 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/meditime_dose_chime,@raw/meditime_dose_30s,@mipmap/ic_launcher,@drawable/ic_medication" />
