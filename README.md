@@ -1,53 +1,23 @@
-# MediTime 
+# MediTime Personal
 
-**A Medication Reminder and Tracking Application for Humans and Pets**
+MediTime is a Flutter Android app for managing medication schedules, reminders, and dose history for people and pets. The personal edition starts with an empty account.
 
-## About the Project
+## Run on an Android phone
 
-MediTime is a mobile application designed to help individuals, families, caregivers, and pet owners manage medication schedules and track medication intake.
+Open this folder in VS Code. It contains `pubspec.yaml`. Use Flutter 3.47 or later with Dart 3.13 or later and the Android SDK. Connect the phone with USB debugging enabled and approve the connection on the phone.
 
-The application allows users to organize medications, receive scheduled reminders, and maintain medication histories for both humans and pets under a single account.
+```powershell
+flutter pub get
+flutter devices
+```
 
-## Features
+Select the phone in VS Code's device picker and press F5.
 
-- **Medication Management** – Add, edit, and remove medications with dosage instructions and schedules.
-- **Medication Reminders** – Receive local notifications for scheduled medication intake.
-- **Medication Tracking** – Record medication statuses as Taken, Missed, or Skipped.
-- **Multi-Profile Management** – Manage multiple human and pet profiles under one account.
-- **Medication History** – View medication records and daily or weekly summaries.
-- **PDF Reports** – Generate, download, and print profile-specific medication history reports.
-- **Offline Support** – Access core medication management features using locally stored data.
+## Test and build
 
-## Target Users
+```powershell
+flutter test --concurrency=1
+flutter build apk --release
+```
 
-- Individuals taking regular medications
-- Older adults
-- Families
-- Caregivers
-- Pet owners
-
-## Technology
-
-*Update this section with the actual technologies and frameworks used in development.*
-
-## Project Scope
-
-MediTime focuses on medication scheduling, local notifications, medication intake tracking, multi-profile management, and printable medication history reports.
-
-**Note:** MediTime does not provide medical diagnoses, prescribe medications, or recommend dosages. Medication information and records are manually managed by users.
-
-## Development Team
-
-This project is developed by a team of three members:
-
-- **Daniel** – UI/UX Designer and Frontend Developer
-- **Albert** – Mobile Application Developer and Notification System Developer
-- **Sayson** – Database Developer, PDF Report Developer, and Quality Assurance
-
-## Project Status
-
-Under Development 
-
----
-
-*Developed as an academic project.*
+The release APK is written to `build/app/outputs/flutter-apk/app-release.apk`. To update an existing installation, use the same application ID and signing key. See [Production signing](PRODUCTION_SIGNING.md) and the [device test plan](DEVICE_TEST_PLAN.md).
